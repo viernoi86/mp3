@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+
+<title>iPhone Player</title>
+
+<script src="https://cdn.jsdelivr.net/npm/jsmediatags/dist/jsmediatags.min.js"></script>
+
+<style>
+
+body{
+    background:linear-gradient(180deg,#1f2937,#020617);
+    font-family:-apple-system, BlinkMacSystemFont, sans-serif;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    height:100vh;
+    color:white;
+}
+
+.player{
+
+    width:320px;
+    backdrop-filter: blur(25px);
+    background:rgba(255,255,255,0.05);
+    border-radius:30px;
+    padding:20px;
+    box-shadow:0 0 40px rgba(0,0,0,0.6);
+
+}
+
+.cover{
+
+    width:100%;
+    height:260px;
+    border-radius:20px;
+    background:#111;
+    background-size:cover;
+    background-position:center;
+
+}
+
+.title{
+
+    margin-top:10px;
+    font-size:20px;
+    font-weight:600;
+
+}
+
+.artist{
+
+    opacity:0.6;
+
+}
+
+.progress{
+
+    width:100%;
+
+}
+
+.controls{
+
+    display:flex;
+    justify-content:space-around;
+    margin-top:10px;
+
+}
+
+button{
+
+    background:none;
+    border:none;
+    color:white;
+    font-size:22px;
+    cursor:pointer;
+
+}
+
+.playlist{
+
+    max-height:120px;
+    overflow:auto;
+    margin-top:10px;
+    font-size:13px;
+
+}
+
+input[type=file]{
+
+    margin-bottom:10px;
+
+}
+
+</style>
+
+</head>
+<body>
+
+<div class="player">
+
+<input type="file" id="fileInput" multiple accept="audio/*">
+
+<div class="cover" id="cover"></div>
+
+<div class="title" id="title">No music</div>
+<div class="artist" id="artist">Unknown</div>
+
+<input type="range" id="progress" value="0" class="progress">
+
+<div class="controls">
+
+<button onclick="prev()">⏮</button>
+<button onclick="playPause()">⏯</button>
+<button onclick="next()">⏭</button>
+
+</div>
+
+<div class="playlist" id="playlist"></div>
+
+<audio id="audio"></audio>
+
+</div>
+
+<script>
+
+let audio = document.getElementById("audio")
+let progress = document.getElementById("progress")
+
+let files = []
+let current = 0
+
+fileInput.onchange = e => {
+
+    files = [...e.target.files]
+
+    playlist.innerHTML = ""
+
+    files.forEach((f,i)=>{
+
+        let div = document.createElement("div")
+
+        div.innerText = f.name
+
+        div.onclick = ()=>load(i)
+
+        playlist.appendChild(div)
+
+    })
+
+    if(files.length>0)
+        load(0)
+
+}
+
+function load(i){
+
+    current = i
+
+    let file = files[i]
+
+    audio.src = URL.createObjectURL(file)
+
+    jsmediatags.read(file,{
+        onSuccess: function(tag){
+
+            let t = tag.tags
+
+            title.innerText = t.title || file.name
+            artist.innerText = t.artist || "Unknown"
+
+            if(t.picture){
+
+                let data = t.picture.data
+                let format = t.picture.format
+
+                let base64 = ""
+
+                for(let i=0;i<data.length;i++)
+                    base64 += String.fromCharCode(data[i])
+
+                let img =
+                "data:"+format+";base64,"+
+                btoa(base64)
+
+                cover.style.backgroundImage =
+                "url("+img+")"
+
+            }
+
+        }
+    })
+
+    audio.play()
+
+}
+
+function playPause(){
+
+    if(audio.paused)
+        audio.play()
+    else
+        audio.pause()
+
+}
+
+function next(){
+
+    if(current < files.length-1)
+        load(current+1)
+
+}
+
+function prev(){
+
+    if(current > 0)
+        load(current-1)
+
+}
+
+audio.ontimeupdate = ()=>{
+
+    progress.value =
+    (audio.currentTime/audio.duration)*100
+
+}
+
+progress.oninput = ()=>{
+
+    audio.currentTime =
+    (progress.value/100)*audio.duration
+
+}
+
+</script>
+
+</body>
+</html>
